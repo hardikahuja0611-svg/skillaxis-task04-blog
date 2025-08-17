@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markdown Blog</title>
+<style>
+body{font-family:Inter,system-ui,Arial,sans-serif;background:#0b1222;color:#e5e7eb;margin:0}
+header{position:sticky;top:0;background:#111827;border-bottom:1px solid #1f2937;padding:12px 16px;z-index:10}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:14px}
+textarea,input{width:100%;padding:10px;border-radius:10px;border:1px solid #1f2937;background:#0b1222;color:#e5e7eb}
+button{all:unset;background:#3b82f6;padding:10px 14px;border-radius:10px;cursor:pointer}
+.post{background:#0b1222;border:1px solid #1f2937;border-radius:14px;padding:14px;margin-bottom:12px}
+.muted{color:#94a3b8}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.post h1,.post h2,.post h3{margin:8px 0}
+.post pre{overflow:auto;background:#0a0f1c;padding:10px;border-radius:8px}
+a{color:#93c5fd}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<header><div class="wrap"><strong>Markdown Blog</strong></div></header>
+<div class="wrap grid">
+  <section class="card">
+    <h2>Create Post</h2>
+    <input id="title" placeholder="Post title"/>
+    <textarea id="content" rows="10" placeholder="# Hello world
+Write in **Markdown**."></textarea>
+    <div style="margin-top:10px;display:flex;gap:8px">
+      <button id="save">Save</button>
+      <button id="clear">Clear All</button>
+      <span class="muted" id="status"></span>
+    </div>
+    <p class="muted">Posts are stored in your browser with <code>localStorage</code>.</p>
+  </section>
+  <section class="card">
+    <h2>Preview</h2>
+    <div id="preview" class="post"></div>
+  </section>
+</div>
+<div class="wrap">
+  <h2>All Posts</h2>
+  <div id="posts"></div>
+</div>
+<script>
+const titleEl=document.getElementById('title');
+const contentEl=document.getElementById('content');
+const previewEl=document.getElementById('preview');
+const postsEl=document.getElementById('posts');
+const statusEl=document.getElementById('status');
+function loadPosts(){
+  const arr=JSON.parse(localStorage.getItem('posts')||'[]');
+  postsEl.innerHTML='';
+  arr.forEach((p,idx)=>{
+    const div=document.createElement('div');div.className='post';
+    div.innerHTML='<h3>'+escapeHtml(p.title)+'</h3>'+marked.parse(p.content);
+    const del=document.createElement('button');del.textContent='Delete';
+    del.onclick=()=>{arr.splice(idx,1);localStorage.setItem('posts',JSON.stringify(arr));loadPosts();};
+    del.style.marginTop='8px';div.appendChild(del);postsEl.appendChild(div);
+  });
+}
+function escapeHtml(str){return str.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
+function updatePreview(){previewEl.innerHTML=marked.parse(contentEl.value||'');}
+document.getElementById('save').onclick=()=>{
+  const title=titleEl.value.trim();const content=contentEl.value.trim();
+  if(!title||!content){statusEl.textContent='Title and content required.';return;}
+  const arr=JSON.parse(localStorage.getItem('posts')||'[]');arr.unshift({title,content,createdAt:Date.now()});
+  localStorage.setItem('posts',JSON.stringify(arr));statusEl.textContent='Saved!';titleEl.value='';contentEl.value='';updatePreview();loadPosts();
+};
+document.getElementById('clear').onclick=()=>{if(confirm('Clear all posts?')){localStorage.removeItem('posts');loadPosts();}};
+contentEl.addEventListener('input',updatePreview);updatePreview();loadPosts();
+</script>
+</body></html>
